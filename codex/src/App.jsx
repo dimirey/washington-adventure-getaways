@@ -918,9 +918,8 @@ function SavedStayPreview({ listing, accent, onAssignDestination }) {
   );
 }
 
-function GroupRanking({ votes, onSubmit }) {
+function GroupRanking({ votes, onSubmit, voterName }) {
   const ref = useReveal();
-  const [name, setName] = useState('');
   const [ranking, setRanking] = useState(destinationOptions.map((option) => option.value));
 
   const leaderboard = useMemo(() => {
@@ -952,11 +951,10 @@ function GroupRanking({ votes, onSubmit }) {
     event.preventDefault();
     onSubmit(
       normalizeVoteBallot({
-        name: name.trim() || 'Anonymous',
+        name: voterName.trim() || 'Anonymous',
         ranking,
       }),
     );
-    setName('');
     setRanking(destinationOptions.map((option) => option.value));
   };
 
@@ -974,16 +972,7 @@ function GroupRanking({ votes, onSubmit }) {
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 rounded-[1.5rem] border border-black/10 bg-cream/70 p-5">
-            <label className="block text-sm">
-              <span className="mb-2 block text-ink/75">Your name</span>
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Dimitri"
-                className="w-full rounded-2xl border border-black/10 bg-warm px-4 py-3 outline-none focus:border-moss"
-              />
-            </label>
-            <div className="mt-5 space-y-3">
+            <div className="space-y-3">
               {ranking.map((destinationId, index) => {
                 const option = destinationOptions.find((entry) => entry.value === destinationId);
                 return (
@@ -1090,9 +1079,8 @@ function GroupRanking({ votes, onSubmit }) {
   );
 }
 
-function SummerDateVoting({ dateVotes, onSubmit }) {
+function SummerDateVoting({ dateVotes, onSubmit, voterName }) {
   const ref = useReveal();
-  const [name, setName] = useState('');
   const [selectedDates, setSelectedDates] = useState([]);
 
   const groupedDateOptions = useMemo(() => {
@@ -1133,11 +1121,10 @@ function SummerDateVoting({ dateVotes, onSubmit }) {
     event.preventDefault();
     onSubmit(
       normalizeDateVoteBallot({
-        name: name.trim() || 'Anonymous',
+        name: voterName.trim() || 'Anonymous',
         availableDates: selectedDates,
       }),
     );
-    setName('');
     setSelectedDates([]);
   };
 
@@ -1155,17 +1142,7 @@ function SummerDateVoting({ dateVotes, onSubmit }) {
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 rounded-[1.5rem] border border-black/10 bg-cream/70 p-5">
-            <label className="block text-sm">
-              <span className="mb-2 block text-ink/75">Your name</span>
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Dimitri"
-                className="w-full rounded-2xl border border-black/10 bg-warm px-4 py-3 outline-none focus:border-moss"
-              />
-            </label>
-
-            <div className="mt-5 space-y-4">
+            <div className="space-y-4">
               {Object.entries(groupedDateOptions).map(([month, options]) => (
                 <div key={month}>
                   <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-stone">
@@ -2086,6 +2063,9 @@ export default function App() {
   );
   const [votes, setVotes] = useState([]);
   const [dateVotes, setDateVotes] = useState([]);
+  const [voterName, setVoterName] = useState(() =>
+    typeof window === 'undefined' ? '' : localStorage.getItem('wa-trips-voter-name') || '',
+  );
   const [repoSyncMessage, setRepoSyncMessage] = useState('Connecting to repo mirror');
   const [listingsHydrated] = useState(() => typeof window === 'undefined' || window.localStorage.getItem(LISTINGS_KEY) !== null);
   const [photosHydrated] = useState(() => typeof window === 'undefined' || window.localStorage.getItem(PHOTOS_KEY) !== null);
@@ -2157,6 +2137,10 @@ export default function App() {
       .catch(() => {});
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem('wa-trips-voter-name', voterName);
+  }, [voterName]);
 
   useEffect(() => {
     const onScroll = () => setShowTopButton(window.scrollY > 500);
@@ -2281,8 +2265,21 @@ export default function App() {
         <section className="mt-8">
           {activeTab === 'Destinations' ? (
             <div className="space-y-8">
-              <GroupRanking votes={votes} onSubmit={handleVoteSubmit} />
-              <SummerDateVoting dateVotes={dateVotes} onSubmit={handleDateVoteSubmit} />
+              <div className="rounded-[2rem] border border-black/10 bg-warm p-5 shadow-editorial sm:p-8">
+                <div className="font-mono text-xs uppercase tracking-[0.24em] text-stone">Your identity</div>
+                <h2 className="mt-2 font-serif text-3xl">Who&rsquo;s voting?</h2>
+                <p className="mt-3 max-w-md text-sm leading-6 text-ink/70">
+                  Enter your name once and it carries across all votes below.
+                </p>
+                <input
+                  value={voterName}
+                  onChange={(event) => setVoterName(event.target.value)}
+                  placeholder="Dimitri"
+                  className="mt-4 w-full max-w-xs rounded-2xl border border-black/10 bg-cream/70 px-4 py-3 outline-none focus:border-moss"
+                />
+              </div>
+              <GroupRanking votes={votes} onSubmit={handleVoteSubmit} voterName={voterName} />
+              <SummerDateVoting dateVotes={dateVotes} onSubmit={handleDateVoteSubmit} voterName={voterName} />
               <ImportedStaysBoard
                 listings={listings}
                 onAssignDestination={handleAssignDestination}
