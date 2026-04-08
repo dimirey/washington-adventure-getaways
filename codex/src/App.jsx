@@ -4,6 +4,7 @@ import { supabase } from './supabaseClient';
 const LISTINGS_KEY = 'wa-trips-listings';
 const PHOTOS_KEY = 'wa-trips-photos';
 const VOTES_KEY = 'wa-trips-votes';
+const DATE_VOTES_KEY = 'wa-trips-date-votes';
 
 const bookmarkletCode = `javascript:void(function(){try{var host=location.hostname,src=host.includes('airbnb')?'airbnb':host.includes('vrbo')?'vrbo':'other';if(src==='other'){alert('Open an Airbnb or VRBO search/listing page first.');return;}var text=function(el){return(el&&el.textContent||'').replace(/\\s+/g,' ').trim();};var abs=function(url){try{return new URL(url,location.href).href;}catch(e){return url||'';}};var cleanRating=function(v){var m=(v||'').match(/[0-9]+(?:\\.[0-9]+)?/);return m?m[0]:v||'';};var items=[];if(src==='airbnb'){var cards=[].slice.call(document.querySelectorAll('a[href*=\"/rooms/\"]')).filter(function(a){return a.querySelector('img');});var seen={};cards.forEach(function(a){var href=abs(a.getAttribute('href'));if(!href||seen[href])return;seen[href]=1;var card=a.closest('div[itemprop=\"itemListElement\"]')||a.closest('[data-testid=\"card-container\"]')||a.parentElement;var img=(a.querySelector('img')||{}).src||'';var title=text(a.querySelector('[data-testid=\"listing-card-title\"]'))||text(card&&card.querySelector('div[aria-hidden=\"true\"]'))||text(a);var price=text(card&&card.querySelector('[data-testid=\"price-availability-row\"]'))||text(card&&card.querySelector('[data-testid=\"price\"]'));var rating=cleanRating((card&&card.querySelector('[aria-label*=\"rating\"]')||{}).getAttribute&&((card.querySelector('[aria-label*=\"rating\"]')||{}).getAttribute('aria-label'))||text(card&&card.querySelector('[aria-label*=\"rating\"]')));var guests=text(card&&card.querySelector('[data-testid=\"listing-card-subtitle\"]'))||text(card&&card.querySelector('[data-testid=\"listing-card-description\"]'));items.push({title:title||'Untitled stay',price:price,rating:rating,photo:img,guests:guests.substring(0,120),url:href,source:'airbnb'});});if(!items.length){var p=(document.querySelector('[data-section-id=\"BOOK_IT_SIDEBAR\"] span span')||{}).textContent||'';var r=(document.querySelector('[role=\"img\"][aria-label*=\"rating\"]')||{}).ariaLabel||'';var img=(document.querySelector('img[data-original-uri]')||document.querySelector('picture img')||{}).src||'';var g=(document.querySelector('meta[name=\"description\"]')||{}).content||'';items=[{title:document.title.split(' -')[0].split('|')[0].trim(),price:p,rating:cleanRating(r),photo:img,guests:g.substring(0,120),url:location.href,source:'airbnb'}];}}else if(src==='vrbo'){var links=[].slice.call(document.querySelectorAll('a[href*=\"/vacation-rental/\"]')).filter(function(a){return a.querySelector('img');});var seenVrbo={};links.forEach(function(a){var href=abs(a.getAttribute('href'));if(!href||seenVrbo[href])return;seenVrbo[href]=1;var card=a.closest('article')||a.closest('div');var img=(a.querySelector('img')||{}).src||'';var title=text(card&&card.querySelector('[data-stid*=\"content-hotel-title\"]'))||text(a.querySelector('h3'))||text(a);var price=text(card&&card.querySelector('[data-stid=\"content-hotel-lead-price\"]'))||text(card&&card.querySelector('[data-stid*=\"price\"]'));var rating=cleanRating(text(card&&card.querySelector('[data-stid*=\"review\"]')));var guests=text(card&&card.querySelector('[data-stid*=\"content-hotel-summary\"]'))||text(card&&card.querySelector('[data-stid*=\"summary\"]'));items.push({title:title||'Untitled stay',price:price,rating:rating,photo:img,guests:guests.substring(0,120),url:href,source:'vrbo'});});if(!items.length){var vp=(document.querySelector('[data-stid=\"content-hotel-lead-price\"]')||{}).textContent||'';var vimg=(document.querySelector('[data-stid=\"hero-image\"] img')||{}).src||'';items=[{title:document.title.split(' -')[0].split('|')[0].trim(),price:vp,rating:'',photo:vimg,guests:'',url:location.href,source:'vrbo'}];}}navigator.clipboard.writeText(JSON.stringify(items.length===1?items[0]:items,null,2));alert((items.length===1?'Listing':'Listings')+' copied! Paste '+items.length+' item'+(items.length===1?'':'s')+' into your trip planner.');}catch(e){alert('Could not extract listings. Try the manual form instead.');}})()`;
 
@@ -308,6 +309,19 @@ const destinationOptions = [
   { value: 'bellingham', label: 'Bellingham' },
 ];
 
+const summerDateOptions = [
+  { value: '2026-06-12', label: 'June 12-14', month: 'June' },
+  { value: '2026-06-19', label: 'June 19-21', month: 'June' },
+  { value: '2026-06-26', label: 'June 26-28', month: 'June' },
+  { value: '2026-07-10', label: 'July 10-12', month: 'July' },
+  { value: '2026-07-17', label: 'July 17-19', month: 'July' },
+  { value: '2026-07-24', label: 'July 24-26', month: 'July' },
+  { value: '2026-08-07', label: 'August 7-9', month: 'August' },
+  { value: '2026-08-14', label: 'August 14-16', month: 'August' },
+  { value: '2026-08-21', label: 'August 21-23', month: 'August' },
+  { value: '2026-08-28', label: 'August 28-30', month: 'August' },
+];
+
 const destinationAliases = {
   leavenworth: 'leavenworth',
   'leavenworth & icicle creek': 'leavenworth',
@@ -527,6 +541,73 @@ function normalizeVoteBallot(input) {
     ranking: input.ranking,
     createdAt: input.createdAt || new Date().toISOString(),
   };
+}
+
+function normalizeDateVoteBallot(input) {
+  const availableDates = Array.isArray(input.availableDates)
+    ? input.availableDates.filter((value) =>
+        summerDateOptions.some((option) => option.value === value),
+      )
+    : [];
+
+  return {
+    id: input.id || crypto.randomUUID(),
+    name: input.name || 'Anonymous',
+    availableDates,
+    createdAt: input.createdAt || new Date().toISOString(),
+  };
+}
+
+async function loadDestinationVotes() {
+  const { data, error } = await supabase
+    .from('destination_votes')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) throw new Error('Failed to load votes: ' + error.message);
+
+  return (data || []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    ranking: row.ranking,
+    createdAt: row.created_at,
+  }));
+}
+
+async function saveDestinationVote(vote) {
+  const { error } = await supabase.from('destination_votes').insert({
+    id: vote.id,
+    name: vote.name,
+    ranking: vote.ranking,
+    created_at: vote.createdAt,
+  });
+  if (error) throw new Error('Failed to save vote: ' + error.message);
+}
+
+async function loadDateVotes() {
+  const { data, error } = await supabase
+    .from('date_votes')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) throw new Error('Failed to load date votes: ' + error.message);
+
+  return (data || []).map((row) => normalizeDateVoteBallot({
+    id: row.id,
+    name: row.name,
+    availableDates: row.available_dates,
+    createdAt: row.created_at,
+  }));
+}
+
+async function saveDateVote(vote) {
+  const { error } = await supabase.from('date_votes').insert({
+    id: vote.id,
+    name: vote.name,
+    available_dates: vote.availableDates,
+    created_at: vote.createdAt,
+  });
+  if (error) throw new Error('Failed to save date vote: ' + error.message);
 }
 
 function mergeListingsByIdentity(primary, secondary) {
@@ -998,6 +1079,188 @@ function GroupRanking({ votes, onSubmit }) {
                 {votes.slice(0, 4).map((vote) => (
                   <div key={vote.id}>
                     {vote.name}: {vote.ranking.map((id) => destinationOptions.find((entry) => entry.value === id)?.label).join(' → ')}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SummerDateVoting({ dateVotes, onSubmit }) {
+  const ref = useReveal();
+  const [name, setName] = useState('');
+  const [selectedDates, setSelectedDates] = useState([]);
+
+  const groupedDateOptions = useMemo(() => {
+    return summerDateOptions.reduce((accumulator, option) => {
+      accumulator[option.month] = [...(accumulator[option.month] || []), option];
+      return accumulator;
+    }, {});
+  }, []);
+
+  const leaderboard = useMemo(() => {
+    const counts = Object.fromEntries(summerDateOptions.map((option) => [option.value, 0]));
+    dateVotes.forEach((vote) => {
+      vote.availableDates.forEach((dateValue) => {
+        if (counts[dateValue] !== undefined) counts[dateValue] += 1;
+      });
+    });
+
+    return summerDateOptions
+      .map((option) => ({
+        ...option,
+        votes: counts[option.value],
+      }))
+      .sort((left, right) => {
+        if (right.votes !== left.votes) return right.votes - left.votes;
+        return left.value.localeCompare(right.value);
+      });
+  }, [dateVotes]);
+
+  const toggleDate = (value) => {
+    setSelectedDates((current) =>
+      current.includes(value)
+        ? current.filter((entry) => entry !== value)
+        : [...current, value].sort(),
+    );
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    onSubmit(
+      normalizeDateVoteBallot({
+        name: name.trim() || 'Anonymous',
+        availableDates: selectedDates,
+      }),
+    );
+    setName('');
+    setSelectedDates([]);
+  };
+
+  return (
+    <section ref={ref} className="fade-section mb-8 rounded-[2rem] border border-black/10 bg-warm p-5 shadow-editorial sm:p-8">
+      <div className="grid gap-8 lg:grid-cols-[1.05fr,0.95fr]">
+        <div>
+          <div className="font-mono text-xs uppercase tracking-[0.24em] text-stone">
+            Summer dates
+          </div>
+          <h2 className="mt-2 font-serif text-3xl">Vote on weekends that work</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70">
+            Each person checks every Friday to Sunday weekend they can make in summer
+            2026. The board highlights the dates with the most overlap.
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-6 rounded-[1.5rem] border border-black/10 bg-cream/70 p-5">
+            <label className="block text-sm">
+              <span className="mb-2 block text-ink/75">Your name</span>
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Dimitri"
+                className="w-full rounded-2xl border border-black/10 bg-warm px-4 py-3 outline-none focus:border-moss"
+              />
+            </label>
+
+            <div className="mt-5 space-y-4">
+              {Object.entries(groupedDateOptions).map(([month, options]) => (
+                <div key={month}>
+                  <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-stone">
+                    {month}
+                  </div>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {options.map((option) => {
+                      const checked = selectedDates.includes(option.value);
+                      return (
+                        <label
+                          key={option.value}
+                          className={`flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-3 text-sm transition ${
+                            checked
+                              ? 'border-moss bg-moss/10'
+                              : 'border-black/10 bg-warm'
+                          }`}
+                        >
+                          <span>{option.label}</span>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleDate(option.value)}
+                            className="h-4 w-4 accent-[#4a6741]"
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="submit"
+              className="mt-5 rounded-full bg-ink px-5 py-3 text-sm font-medium text-warm"
+            >
+              Submit summer dates
+            </button>
+          </form>
+        </div>
+
+        <div className="rounded-[1.5rem] border border-black/10 bg-cream/70 p-5">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <div className="font-mono text-xs uppercase tracking-[0.24em] text-stone">
+                Availability board
+              </div>
+              <h3 className="mt-2 font-serif text-2xl">Best overlap</h3>
+            </div>
+            <div className="font-mono text-xs uppercase tracking-[0.2em] text-stone">
+              {dateVotes.length} response{dateVotes.length === 1 ? '' : 's'}
+            </div>
+          </div>
+
+          <div className="mt-5 space-y-3">
+            {leaderboard.map((entry, index) => (
+              <div
+                key={entry.value}
+                className="flex items-center justify-between rounded-2xl border border-black/10 bg-warm px-4 py-4"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-sm font-semibold text-warm">
+                    {index + 1}
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium">{entry.label}</div>
+                    <div className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-stone">
+                      {entry.month}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="font-serif text-2xl">{entry.votes}</div>
+                  <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-stone">
+                    available
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {dateVotes.length ? (
+            <div className="mt-5 rounded-2xl border border-black/10 bg-warm px-4 py-4">
+              <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-stone">
+                Latest responses
+              </div>
+              <div className="mt-3 space-y-2 text-sm text-ink/75">
+                {dateVotes.slice(0, 4).map((vote) => (
+                  <div key={vote.id}>
+                    {vote.name}: {vote.availableDates.length
+                      ? vote.availableDates
+                          .map((value) => summerDateOptions.find((option) => option.value === value)?.label)
+                          .filter(Boolean)
+                          .join(', ')
+                      : 'No weekends selected'}
                   </div>
                 ))}
               </div>
@@ -1821,13 +2084,11 @@ export default function App() {
   const [photos, setPhotos] = useState(() =>
     typeof window === 'undefined' ? {} : loadStorage(PHOTOS_KEY, {}),
   );
-  const [votes, setVotes] = useState(() =>
-    typeof window === 'undefined' ? [] : loadStorage(VOTES_KEY, []),
-  );
+  const [votes, setVotes] = useState([]);
+  const [dateVotes, setDateVotes] = useState([]);
   const [repoSyncMessage, setRepoSyncMessage] = useState('Connecting to repo mirror');
   const [listingsHydrated] = useState(() => typeof window === 'undefined' || window.localStorage.getItem(LISTINGS_KEY) !== null);
   const [photosHydrated] = useState(() => typeof window === 'undefined' || window.localStorage.getItem(PHOTOS_KEY) !== null);
-  const [votesHydrated] = useState(() => typeof window === 'undefined' || window.localStorage.getItem(VOTES_KEY) !== null);
   const [modalOpen, setModalOpen] = useState(false);
   const [stayBrowserDestinationId, setStayBrowserDestinationId] = useState(null);
   const [collapsedCards, setCollapsedCards] = useState(() =>
@@ -1887,9 +2148,15 @@ export default function App() {
   }, [photos, photosHydrated]);
 
   useEffect(() => {
-    if (!votesHydrated && votes.length === 0) return;
-    saveStorage(VOTES_KEY, votes);
-  }, [votes, votesHydrated]);
+    let cancelled = false;
+    loadDestinationVotes()
+      .then((data) => { if (!cancelled) setVotes(data); })
+      .catch(() => {});
+    loadDateVotes()
+      .then((data) => { if (!cancelled) setDateVotes(data); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setShowTopButton(window.scrollY > 500);
@@ -1942,6 +2209,12 @@ export default function App() {
 
   const handleVoteSubmit = (vote) => {
     setVotes((current) => [vote, ...current]);
+    saveDestinationVote(vote).catch(() => {});
+  };
+
+  const handleDateVoteSubmit = (vote) => {
+    setDateVotes((current) => [vote, ...current]);
+    saveDateVote(vote).catch(() => {});
   };
 
   const activeStayBrowserDestination = destinations.find(
@@ -2009,6 +2282,7 @@ export default function App() {
           {activeTab === 'Destinations' ? (
             <div className="space-y-8">
               <GroupRanking votes={votes} onSubmit={handleVoteSubmit} />
+              <SummerDateVoting dateVotes={dateVotes} onSubmit={handleDateVoteSubmit} />
               <ImportedStaysBoard
                 listings={listings}
                 onAssignDestination={handleAssignDestination}
