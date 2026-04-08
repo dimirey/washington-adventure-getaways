@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from './supabaseClient';
 
 const LISTINGS_KEY = 'wa-trips-listings';
 const PHOTOS_KEY = 'wa-trips-photos';
@@ -539,34 +540,54 @@ function mergeListingsByIdentity(primary, secondary) {
 }
 
 async function loadListingsFromRepo() {
-  const response = await fetch('/api/saved-stays');
-  if (!response.ok) throw new Error('Failed to load repo stays');
+  const { data, error } = await supabase
+    .from('saved_stays')
+    .select('*')
+    .order('created_at', { ascending: true });
 
-  const parsed = await response.json();
-  if (Array.isArray(parsed)) {
-    return parsed
-      .filter((item) => item && typeof item === 'object')
-      .filter((item) => !isJunkListing(item))
-      .map(normalizeExistingListing);
-  }
+  if (error) throw new Error('Failed to load stays from Supabase: ' + error.message);
 
-  if (parsed && typeof parsed === 'object' && !isJunkListing(parsed)) {
-    return [normalizeExistingListing(parsed)];
-  }
-
-  return [];
+  return (data || [])
+    .map((row) => ({
+      ...row,
+      locationHint: row.location_hint ?? '',
+    }))
+    .filter((item) => !isJunkListing(item))
+    .map(normalizeExistingListing);
 }
 
 async function saveListingsToRepo(listings) {
-  const response = await fetch('/api/saved-stays', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(listings, null, 2),
-  });
+  const rows = listings.map((l) => ({
+    id: l.id,
+    guests: l.guests || '',
+    location_hint: l.locationHint || '',
+    photo: l.photo || '',
+    photos: l.photos || [],
+    price: l.price || '',
+    rating: l.rating || '',
+    source: l.source || '',
+    title: l.title || '',
+    url: l.url || '',
+    destination: l.destination || '',
+  }));
 
-  if (!response.ok) throw new Error('Failed to save repo stays');
+  // Upsert current listings
+  if (rows.length > 0) {
+    const { error } = await supabase
+      .from('saved_stays')
+      .upsert(rows, { onConflict: 'id' });
+
+    if (error) throw new Error('Failed to save stays to Supabase: ' + error.message);
+  }
+
+  // Remove stays that are no longer in the list
+  const currentIds = listings.map((l) => l.id);
+  const { error: deleteError } = await supabase
+    .from('saved_stays')
+    .delete()
+    .not('id', 'in', `(${currentIds.join(',')})`);
+
+  if (deleteError) throw new Error('Failed to clean up removed stays: ' + deleteError.message);
 }
 
 function useReveal() {
