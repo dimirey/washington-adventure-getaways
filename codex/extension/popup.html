@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Washington Stay Collector</title>
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <p class="eyebrow">Washington Adventure Getaways</p>
+      <h1>Stay Collector</h1>
+      <p class="lede">
+        Scan all open Airbnb and VRBO tabs, then copy or send the aggregated stays
+        into your local planner.
+      </p>
+
+      <label class="field">
+        <span>Planner endpoint</span>
+        <input id="plannerUrl" value="http://127.0.0.1:4173/api/saved-stays" />
+      </label>
+
+      <div class="actions">
+        <button id="scanTabs" class="primary">Scan Open Tabs</button>
+        <button id="copyJson" disabled>Copy JSON</button>
+        <button id="sendPlanner" disabled>Send To Planner</button>
+        <button id="downloadJson" disabled>Download JSON</button>
+      </div>
+
+      <div class="stats">
+        <div>
+          <span class="label">Tabs</span>
+          <strong id="tabCount">0</strong>
+        </div>
+        <div>
+          <span class="label">Listings</span>
+          <strong id="listingCount">0</strong>
+        </div>
+      </div>
+
+      <p id="status" class="status">Ready.</p>
+
+      <textarea id="output" spellcheck="false" placeholder="Scan results will appear here."></textarea>
+    </main>
+    <script src="./popup.js"></script>
+  </body>
+</html>

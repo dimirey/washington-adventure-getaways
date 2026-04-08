@@ -1,0 +1,133 @@
+:root {
+  color-scheme: light;
+  font-family: "DM Sans", system-ui, sans-serif;
+  color: #1a1a1a;
+  background: #f5f0e8;
+}
+
+body {
+  margin: 0;
+  min-width: 380px;
+  background:
+    radial-gradient(circle at top right, rgba(90, 125, 154, 0.14), transparent 35%),
+    #f5f0e8;
+}
+
+.shell {
+  padding: 16px;
+}
+
+.eyebrow,
+.label,
+.status {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 10px;
+  color: #8a7e72;
+}
+
+h1 {
+  margin: 8px 0 0;
+  font-family: "DM Serif Display", Georgia, serif;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.lede {
+  margin: 10px 0 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(26, 26, 26, 0.75);
+}
+
+.field {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.field span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: #8a7e72;
+}
+
+.field input,
+textarea {
+  width: 100%;
+  border: 1px solid rgba(26, 26, 26, 0.12);
+  border-radius: 14px;
+  background: #faf8f4;
+  color: #1a1a1a;
+  padding: 10px 12px;
+  box-sizing: border-box;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+button {
+  border: 1px solid rgba(26, 26, 26, 0.12);
+  border-radius: 999px;
+  background: #faf8f4;
+  color: #1a1a1a;
+  padding: 10px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+button.primary {
+  background: #1a1a1a;
+  color: #faf8f4;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.stats div {
+  border: 1px solid rgba(26, 26, 26, 0.1);
+  border-radius: 16px;
+  background: rgba(250, 248, 244, 0.85);
+  padding: 10px 12px;
+}
+
+.label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  color: #8a7e72;
+}
+
+.status {
+  min-height: 2.8em;
+  margin: 0 0 10px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #4a6741;
+}
+
+textarea {
+  min-height: 220px;
+  resize: vertical;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+}

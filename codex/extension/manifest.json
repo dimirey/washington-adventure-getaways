@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Washington Stay Collector",
+  "version": "0.1.0",
+  "description": "Scan open Airbnb and VRBO tabs, aggregate listing data, and send it to the local Washington trip planner.",
+  "action": {
+    "default_title": "Washington Stay Collector",
+    "default_popup": "popup.html"
+  },
+  "permissions": ["tabs", "scripting", "storage", "downloads"],
+  "host_permissions": [
+    "https://*.airbnb.com/*",
+    "https://*.vrbo.com/*",
+    "http://127.0.0.1:4173/*"
+  ]
+}
